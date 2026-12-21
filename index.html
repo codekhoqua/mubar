@@ -255,7 +255,7 @@ footer { padding: 40px max(24px, 5vw) 50px; display: flex; justify-content: spac
           <a class="btn solid dl" href="#get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v11m0 0l-5-5m5 5l5-5M5 20h14"/></svg>Tải miễn phí</a>
           <a class="btn soft" href="#real">Xem quay thật</a>
         </div>
-        <div class="meta">1,1 MB · Windows 11 64-bit · không cần tài khoản</div>
+        <div class="meta">Bộ cài 2,6 MB · Windows 11 64-bit · gỡ được trong Settings › Apps</div>
       </div>
       <div class="chap"><div class="num">01 — LỜI NHẠC</div><h2>Hát theo<br>từng chữ.</h2><p>Bài nào đang phát, lời chạy ngay trên taskbar. Màu thanh nhạc lấy từ ảnh bìa.</p></div>
       <div class="chap"><div class="num">02 — TIN NHẮN</div><h2>Tin nhắn<br>nở thành đảo.</h2><p>Ảnh, tên, nội dung trong một viên. Chưa đọc thì thu lại thành bong bóng — mỗi người một bong bóng, kèm số tin.</p></div>
@@ -352,9 +352,9 @@ footer { padding: 40px max(24px, 5vw) 50px; display: flex; justify-content: spac
 
 <section class="get" id="get">
   <h2>Tải MuBar.</h2>
-  <p>Miễn phí. Một file, khoảng 2 MB, viết bằng Rust.</p>
+  <p>Miễn phí. Bộ cài 2,6 MB — cài trong vài giây.</p>
   <div class="btns"><a class="btn solid dl" href="#get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v11m0 0l-5-5m5 5l5-5M5 20h14"/></svg>Tải cho Windows 11</a></div>
-  <p class="note">Phiên bản 2.0.0 · ZIP có MuBar.exe. Giải nén rồi mở.<br>Lần đầu Windows có thể báo "Windows protected your PC": bấm More info → Run anyway.</p>
+  <p class="note">Phiên bản 2.0.0 · Mở MuBarSetup.exe, bấm Cài đặt. Có lối tắt trong Start, gỡ được trong Settings › Apps.<br>Lần đầu Windows có thể báo "Windows protected your PC": bấm More info → Run anyway.<br><a href="https://github.com/codekhoqua/mubar/releases/latest/download/MuBar-2.0.0-win-x64.zip" style="text-decoration:underline">Bản chạy thẳng không cần cài (ZIP)</a></p>
   <div class="trust">
     <span><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Chạy trên máy bạn</span>
     <span><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg>Không tài khoản, không theo dõi</span>
@@ -365,7 +365,7 @@ footer { padding: 40px max(24px, 5vw) 50px; display: flex; justify-content: spac
 <footer><span>© 2026 MuBar</span><span>Làm cho Windows 11</span></footer>
 
 <script>
-const DL = 'https://github.com/codekhoqua/mubar/releases/latest/download/MuBar-2.0.0-win-x64.zip';
+const DL = 'https://github.com/codekhoqua/mubar/releases/latest/download/MuBarSetup.exe';
 document.querySelectorAll('.dl').forEach(a => a.href = DL);
 const $ = id => document.getElementById(id);
 const N = 7; // the opening, then six chapters
