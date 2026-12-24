@@ -3,484 +3,185 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MuBar · Taskbar biết hát</title>
-<meta name="description" content="Lời nhạc, đảo tin nhắn, điều khiển và tìm bài ngay trên taskbar Windows 11. Miễn phí.">
+<title>MuBar: taskbar Windows biết hát</title>
+<meta name="description" content="App nhạc nằm ngay trên taskbar Windows 11: lời chạy theo từng chữ, tự hòa bài, trả lời tin nhắn tại chỗ, xem pin tai nghe. Miễn phí, bộ cài 4 MB.">
+<meta name="theme-color" content="#ffb35f">
+<link rel="canonical" href="https://codekhoqua.github.io/mubar/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://codekhoqua.github.io/mubar/">
+<meta property="og:title" content="Taskbar của bạn vừa biết hát">
+<meta property="og:description" content="MuBar: app nhạc nằm ngay trên taskbar Windows 11. Miễn phí.">
+<meta property="og:image" content="https://codekhoqua.github.io/mubar/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<style>
-:root { --bg: #eef2f8; --ink: #0d1220; --dim: #5d6679; --line: #d9e0ec; --blue: #2563eb; }
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: var(--bg); color: var(--ink); font-family: Inter, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background-image: radial-gradient(rgba(13,18,32,.07) 1px, transparent 1px); background-size: 22px 22px; }
-a { color: inherit; text-decoration: none; }
-img { display: block; max-width: 100%; }
-
-/* ---------- top bar ---------- */
-header { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 6px;
-  padding: 6px 6px 6px 14px; border-radius: 999px; background: rgba(255,255,255,.72); backdrop-filter: blur(16px) saturate(1.4);
-  border: 1px solid rgba(255,255,255,.9); box-shadow: 0 8px 30px rgba(20,40,90,.10); white-space: nowrap; }
-.brand { display: flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: -.02em; margin-right: 10px; }
-.brand img { width: 26px; height: 26px; border-radius: 7px; }
-header nav a { font-size: 14px; font-weight: 500; color: var(--dim); padding: 8px 12px; border-radius: 999px; }
-header nav a:hover { color: var(--ink); background: rgba(13,18,32,.05); }
-header .go { background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 999px; }
-@media (max-width: 640px) { header nav { display: none; } }
-
-/* ---------- the story: a sticky stage, the page scrolls through chapters ---------- */
-#story { position: relative; height: 760vh; overflow-x: clip; }
-.stick { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: minmax(320px, 430px) 1fr; gap: 56px;
-  align-items: center; padding: 90px max(28px, 5vw) 40px; max-width: 1500px; margin: 0 auto; }
-.chaps { position: relative; height: 420px; min-width: 0; }
-.chap { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
-  opacity: 0; transform: translateY(24px); transition: opacity .5s, transform .6s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
-.chap.on { opacity: 1; transform: none; pointer-events: auto; }
-.chap.past { transform: translateY(-24px); }
-.num { font-size: 13px; font-weight: 700; letter-spacing: .12em; color: var(--blue); margin-bottom: 16px; }
-.chap h2 { font-size: clamp(34px, 4.2vw, 58px); line-height: 1; letter-spacing: -.045em; font-weight: 800; }
-.chap p { font-size: 18px; line-height: 1.55; color: var(--dim); margin-top: 18px; max-width: 400px; }
-h1 { font-size: clamp(56px, 7.4vw, 112px); line-height: .9; letter-spacing: -.06em; font-weight: 900; }
-h1 em { font-style: normal; color: var(--blue); }
-.btns { display: flex; gap: 10px; margin-top: 30px; flex-wrap: wrap; }
-.btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 14px; font-weight: 600; font-size: 16px; transition: transform .2s, box-shadow .2s; }
-.btn:hover { transform: translateY(-2px); }
-.btn.solid { background: var(--blue); color: #fff; box-shadow: 0 10px 28px rgba(37,99,235,.35); }
-.btn.soft { background: #fff; border: 1px solid var(--line); }
-.btn svg { width: 18px; height: 18px; }
-.meta { margin-top: 14px; font-size: 13px; color: var(--dim); }
-
-/* the progress rail */
-.rail { position: absolute; left: max(10px, 2vw); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; }
-.rail i { width: 6px; height: 6px; border-radius: 3px; background: rgba(13,18,32,.18); transition: height .4s, background .4s; }
-.rail i.on { height: 26px; background: var(--blue); }
-
-/* the screen */
-.wrap { position: relative; justify-self: center; }
-.scr { position: absolute; left: 0; top: 0; width: 960px; height: 600px; background: #7ea8f5; transform-origin: 0 0; border-radius: 18px; overflow: hidden;
-  box-shadow: 0 0 0 10px #10131b, 0 0 0 11px #2a2f3a, 0 50px 120px rgba(11,42,111,.35); }
-.cam { position: absolute; left: 0; top: 0; width: 960px; height: 600px; transform-origin: 0 0; transition: transform 1.1s cubic-bezier(.65,0,.25,1); }
-.wall { position: absolute; inset: 0; background:
-  radial-gradient(60% 80% at 70% 30%, #9cc9ff 0%, transparent 60%),
-  radial-gradient(50% 70% at 25% 70%, #4f7dff 0%, transparent 65%),
-  radial-gradient(40% 50% at 90% 85%, #b9a4ff 0%, transparent 60%),
-  linear-gradient(160deg, #dfeaff, #7ea8f5); }
-.wall::after { content: ""; position: absolute; left: 50%; top: 44%; width: 520px; height: 520px; transform: translate(-50%, -50%);
-  background: conic-gradient(from 200deg, #2b6cff, #7fb4ff, #c9b8ff, #2b6cff); border-radius: 46% 54% 40% 60%; filter: blur(60px); opacity: .55;
-  animation: spin 24s linear infinite; }
-@keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
-.tb { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: rgba(243,246,251,.86); backdrop-filter: blur(20px);
-  border-top: 1px solid rgba(255,255,255,.7); }
-.apps { position: absolute; left: 190px; top: 8px; display: flex; gap: 6px; }
-.apps b { width: 32px; height: 32px; border-radius: 8px; }
-.apps b:nth-child(1) { background:
-  linear-gradient(#1d7cf2, #1d7cf2) 7px 7px / 8px 8px no-repeat, linear-gradient(#1d7cf2, #1d7cf2) 17px 7px / 8px 8px no-repeat,
-  linear-gradient(#1d7cf2, #1d7cf2) 7px 17px / 8px 8px no-repeat, linear-gradient(#1d7cf2, #1d7cf2) 17px 17px / 8px 8px no-repeat; }
-.apps b:nth-child(2) { background: #fff; border: 1px solid #d7dde8; }
-.apps b:nth-child(3) { background: linear-gradient(135deg, #ffcf4a, #f3a712); }
-.apps b:nth-child(4) { background: linear-gradient(135deg, #3b82f6, #1e40af); }
-.apps b:nth-child(5) { background: linear-gradient(135deg, #ff6b6b, #c026d3); }
-.tray { position: absolute; right: 12px; top: 0; height: 48px; display: flex; align-items: center; gap: 12px; font-size: 11px; color: #1b2233; }
-.tray .clk { text-align: right; line-height: 1.35; }
-.tray svg { width: 14px; height: 14px; fill: none; stroke: #1b2233; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-
-/* MuBar on the taskbar: a row that ends by the tray */
-.row { position: absolute; right: 196px; bottom: 6px; height: 36px; display: flex; align-items: center; gap: 6px; }
-.card { position: relative; width: 300px; height: 36px; border-radius: 18px; background: #fdfdfe; box-shadow: 0 3px 12px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.06);
-  display: flex; align-items: center; padding: 0 12px 0 4px; gap: 9px; overflow: hidden; flex: none; }
-.cv { width: 28px; height: 28px; border-radius: 50%; flex: none; background: conic-gradient(from 30deg, #ff9a62, #ff5e7e, #7c5cff, #3aa8ff, #ff9a62);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); animation: spin2 8s linear infinite; }
-@keyframes spin2 { to { transform: rotate(360deg); } }
-.txt { flex: 1; min-width: 0; position: relative; height: 30px; }
-.txt > div { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; transition: opacity .35s, transform .45s; white-space: nowrap; overflow: hidden; }
-.t1 { font-weight: 700; font-size: 12.5px; letter-spacing: -.01em; }
-.t2 { font-size: 10.5px; color: #6b7280; margin-top: 1px; }
-.lyr { font-weight: 700; font-size: 13.5px; letter-spacing: -.01em; display: block !important; line-height: 30px; }
-.lyr span { color: rgba(13,18,32,.26); transition: color .25s; }
-.lyr span.lit { color: #111; }
-.card.lyrics .song { opacity: 0; transform: translateY(-10px); }
-.card:not(.lyrics) .lyr { opacity: 0; transform: translateY(10px); }
-.bars { display: flex; gap: 2px; align-items: center; height: 14px; flex: none; }
-.bars i { width: 3px; border-radius: 2px; background: #f08a3c; animation: bar 1s ease-in-out infinite; }
-.bars i:nth-child(2) { animation-delay: -.3s; } .bars i:nth-child(3) { animation-delay: -.6s; } .bars i:nth-child(4) { animation-delay: -.15s; }
-@keyframes bar { 0%, 100% { height: 4px; } 50% { height: 14px; } }
-.pg { position: absolute; left: 41px; right: 14px; bottom: 3px; height: 2px; border-radius: 1px; background: rgba(0,0,0,.08); }
-.pg i { display: block; height: 100%; width: 30%; border-radius: 1px; background: #f08a3c; }
-
-/* things that open beside the card */
-.pill { height: 36px; border-radius: 18px; background: #fdfdfe; box-shadow: 0 3px 12px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.06); flex: none;
-  overflow: hidden; width: 0; opacity: 0; transition: width .7s cubic-bezier(.3,1.25,.4,1), opacity .3s, margin .5s; display: flex; align-items: center; gap: 9px; padding: 0 4px; white-space: nowrap; margin-left: -6px; }
-.pill.on { opacity: 1; margin-left: 0; }
-#island.on { width: 262px; }
-#focus.on { width: 196px; }
-.round { height: 36px; border-radius: 50%; background: #fdfdfe; box-shadow: 0 3px 12px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.06);
-  position: relative; transform: scale(0); width: 0; margin-left: -6px; transition: transform .6s cubic-bezier(.3,1.5,.4,1), width .5s, margin .5s; display: grid; place-items: center; flex: none; }
-.round.on { transform: scale(1); width: 36px; margin-left: 0; }
-.av { width: 28px; height: 28px; border-radius: 50%; flex: none; background: linear-gradient(135deg, #ffb35c, #ff6a8a); position: relative; }
-.av::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; border-radius: 50%; background: #2f80ff; border: 2px solid #fff; }
-.who { font-size: 12px; font-weight: 700; } .who small { font-weight: 500; color: #6b7280; margin-left: 4px; }
-.msg { font-size: 11.5px; color: #374151; margin-top: 1px; }
-.badge { position: absolute; right: -4px; bottom: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #ff3b30; color: #fff;
-  font-size: 10px; font-weight: 700; display: grid; place-items: center; border: 2px solid #fdfdfe; transform: scale(0); transition: transform .4s cubic-bezier(.3,1.8,.4,1); }
-.badge.on { transform: scale(1); }
-.badge.pop { animation: pop .45s cubic-bezier(.3,1.8,.4,1); }
-@keyframes pop { 0% { transform: scale(1.7); } 100% { transform: scale(1); } }
-.quiet { width: 28px; height: 28px; border-radius: 50%; background: #5b4fe0; display: grid; place-items: center; }
-.quiet svg, .flag svg { width: 15px; height: 15px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.flag { width: 28px; height: 28px; border-radius: 9px; background: #ff3b30; display: grid; place-items: center; flex: none; }
-.ft { font-size: 12px; font-weight: 700; } .ft b { font-weight: 600; color: #6b7280; margin-left: 6px; font-variant-numeric: tabular-nums; }
-.fbar { height: 3px; border-radius: 2px; background: rgba(255,59,48,.18); margin-top: 4px; width: 140px; overflow: hidden; }
-.fbar i { display: block; height: 100%; background: #ff3b30; width: 100%; transition: width .3s; }
-
-/* panels that rise over the desktop */
-.panel { position: absolute; background: rgba(252,252,253,.97); border-radius: 18px; box-shadow: 0 20px 50px rgba(10,30,80,.28), 0 0 0 1px rgba(0,0,0,.05);
-  opacity: 0; transform: translateY(26px) scale(.96); transform-origin: 50% 100%; transition: opacity .35s, transform .6s cubic-bezier(.3,1.25,.4,1); pointer-events: none; }
-.panel.on { opacity: 1; transform: none; }
-#player { right: 196px; bottom: 54px; width: 300px; height: 140px; padding: 14px; }
-.pl { display: flex; gap: 12px; }
-.pmag { position: absolute; top: 12px; right: 12px; width: 16px; height: 16px; stroke: #6b7280; fill: none; stroke-width: 2; }
-.pl .big { width: 66px; height: 66px; border-radius: 12px; flex: none; background: conic-gradient(from 30deg, #ff9a62, #ff5e7e, #7c5cff, #3aa8ff, #ff9a62); }
-.pl .t1 { font-size: 14px; display: block; } .pl .t2 { font-size: 12px; display: block; }
-.ctl { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
-.ctl svg { width: 16px; height: 16px; fill: #374151; }
-.ctl .pp { width: 32px; height: 32px; border-radius: 50%; background: #f08a3c; display: grid; place-items: center; }
-.ctl .pp svg { fill: #fff; }
-.seek { margin-top: 14px; height: 3px; border-radius: 2px; background: rgba(0,0,0,.08); }
-.seek i { display: block; height: 100%; width: 34%; background: #f08a3c; border-radius: 2px; }
-.times { display: flex; justify-content: space-between; font-size: 10px; color: #6b7280; margin-top: 4px; }
-#search { right: 196px; bottom: 202px; width: 300px; height: 252px; padding: 10px; }
-.q { height: 34px; border-radius: 10px; background: #eef1f6; display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 12.5px; }
-.q svg { width: 14px; height: 14px; stroke: #6b7280; fill: none; stroke-width: 2; }
-.caret { display: inline-block; width: 1.5px; height: 14px; background: var(--blue); margin-left: -7px; animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
-.res { margin-top: 8px; }
-.res > div { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 10px; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .4s, background .3s; }
-.res.on > div { opacity: 1; transform: none; }
-.res > div:nth-child(2) { transition-delay: .06s; } .res > div:nth-child(3) { transition-delay: .12s; } .res > div:nth-child(4) { transition-delay: .18s; }
-.res.hot > div:first-child { background: rgba(37,99,235,.10); }
-.res .c { width: 34px; height: 34px; border-radius: 8px; flex: none; }
-.res .t1, .res .t2 { display: block; } .res .t1 { font-size: 12px; } .res .t2 { font-size: 10.5px; }
-.res .yt { margin-left: auto; width: 20px; height: 14px; border-radius: 4px; background: #ff0033; position: relative; flex: none; }
-.res .yt::after { content: ""; position: absolute; left: 8px; top: 3.5px; border: 3.5px solid transparent; border-left: 5px solid #fff; border-right: 0; }
-#menu { right: 10px; bottom: 54px; width: 340px; height: 424px; padding: 14px; }
-.mh { display: flex; align-items: center; gap: 10px; }
-.mh img { width: 30px; height: 30px; border-radius: 8px; }
-.mh .t1, .mh .t2 { display: block; } .mh .t1 { font-size: 13px; } .mh .t2 { font-size: 10.5px; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
-.tiles div { height: 50px; border-radius: 12px; background: #eef1f6; padding: 8px 10px; font-size: 11.5px; font-weight: 600; display: flex; flex-direction: column; justify-content: center; }
-.tiles div small { font-weight: 500; font-size: 10px; opacity: .7; margin-top: 2px; }
-.tiles div.b { background: var(--blue); color: #fff; }
-.sl { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 10.5px; color: #6b7280; }
-.sl span:first-child { width: 52px; }
-.sl .tr { flex: 1; height: 4px; border-radius: 2px; background: #e3e7ef; }
-.sl .tr i { display: block; height: 100%; border-radius: 2px; background: var(--blue); transition: width .6s cubic-bezier(.3,1.2,.4,1); }
-.dev { margin-top: 14px; border-radius: 12px; background: #f3f5f9; padding: 6px; }
-.dev > div { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 9px; font-size: 11.5px; font-weight: 600; }
-.dev small { display: block; font-weight: 500; font-size: 10px; color: #6b7280; }
-.dev > div.on { background: rgba(37,99,235,.1); }
-.dev .d { width: 26px; height: 26px; border-radius: 50%; background: #e3e7ef; flex: none; }
-.dev .on .d { background: var(--blue); }
-.chips { display: flex; gap: 6px; margin-top: 14px; }
-.chips span { font-size: 10.5px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: #eef1f6; }
-.chips span.b { background: var(--blue); color: #fff; }
-
-/* a pointer that goes where something happens */
-.ptr { position: absolute; left: 0; top: 0; width: 22px; height: 22px; z-index: 5; opacity: 0; transition: transform .7s cubic-bezier(.4,0,.2,1), opacity .3s; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); overflow: visible; }
-.ring { position: absolute; z-index: 4; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid #fff; opacity: 0; pointer-events: none; }
-.ring.go { animation: tap .6s ease-out; }
-@keyframes tap { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
-
-@media (max-width: 900px) {
-  #story { height: 820vh; }
-  .stick { grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: center; padding: 80px 20px 24px; }
-  .chaps { height: 300px; }
-  .scr { border-radius: 26px; }
-  .chap p { font-size: 16px; margin-top: 10px; }
-  h1 { font-size: 58px; }
-  .btns { margin-top: 18px; } .btn { padding: 12px 18px; font-size: 15px; }
-  .rail { display: none; }
-}
-
-/* ---------- after the story ---------- */
-section.blk { padding: 140px max(24px, 5vw) 0; max-width: 1240px; margin: 0 auto; }
-.kick { font-size: 13px; font-weight: 700; letter-spacing: .12em; color: var(--blue); }
-.blk h2 { font-size: clamp(40px, 5.6vw, 76px); letter-spacing: -.05em; line-height: .98; font-weight: 800; margin-top: 14px; }
-.blk .lead { font-size: 19px; color: var(--dim); line-height: 1.55; margin-top: 18px; max-width: 560px; }
-.real { display: grid; grid-template-columns: 1fr minmax(260px, 360px); gap: 60px; align-items: center; }
-@media (max-width: 860px) { .real { grid-template-columns: 1fr; } .phone { max-width: 340px; margin: 0 auto; width: 100%; } }
-.phone { border-radius: 38px; overflow: hidden; aspect-ratio: 9 / 16; background: #0d1220; box-shadow: 0 0 0 9px #0d1220, 0 40px 90px rgba(11,42,111,.3); }
-.phone video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ticks { margin-top: 26px; display: grid; gap: 12px; }
-.ticks div { display: flex; gap: 12px; align-items: baseline; font-size: 17px; }
-.ticks div::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); flex: none; transform: translateY(-2px); }
-
-.spec { margin-top: 50px; border-top: 1px solid var(--line); }
-.spec > div { display: grid; grid-template-columns: 60px 1fr 1.4fr; gap: 24px; padding: 26px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
-.spec b { font-size: 13px; color: var(--blue); font-weight: 700; letter-spacing: .08em; }
-.spec h3 { font-size: 24px; letter-spacing: -.03em; }
-.spec p { color: var(--dim); line-height: 1.55; font-size: 16px; }
-@media (max-width: 760px) { .spec > div { grid-template-columns: 40px 1fr; gap: 8px 16px; } .spec p { grid-column: 2; } }
-
-.get { margin: 140px max(16px, 3vw) 0; border-radius: 36px; padding: 110px 24px 90px; text-align: center; color: #fff; position: relative; overflow: hidden;
-  background: radial-gradient(80% 120% at 20% 0%, #4f9bff, transparent 60%), radial-gradient(70% 100% at 100% 100%, #7c5cff, transparent 60%), #1d4ed8; }
-.get h2 { font-size: clamp(56px, 9vw, 140px); letter-spacing: -.06em; font-weight: 900; line-height: .9; }
-.get p { font-size: 19px; opacity: .85; margin-top: 18px; }
-.get .btn.solid { background: #fff; color: #0d1220; box-shadow: 0 16px 40px rgba(0,0,0,.25); font-size: 18px; padding: 17px 28px; }
-.get .btns { justify-content: center; margin-top: 36px; }
-.get .note { font-size: 14px; opacity: .75; margin-top: 18px; line-height: 1.6; }
-.trust { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; margin-top: 46px; font-size: 14px; opacity: .9; }
-.trust span { display: flex; align-items: center; gap: 8px; }
-.trust svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-footer { padding: 40px max(24px, 5vw) 50px; display: flex; justify-content: space-between; color: var(--dim); font-size: 14px; max-width: 1240px; margin: 0 auto; flex-wrap: wrap; gap: 10px; }
-
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <a class="brand" href="#"><img src="img/logo.png" alt="">MuBar</a>
-  <nav><a href="#real">Quay thật</a><a href="#spec">Tính năng</a></nav>
-  <a class="go" href="#get">Tải về</a>
+
+<header class="top">
+  <a class="brand" href="#dau"><img src="img/logo.png" alt="" width="34" height="34">MuBar</a>
+  <nav>
+    <a href="#app">App nhạc</a>
+    <a href="#tin-nhan">Tin nhắn</a>
+    <a href="#tinh-nang">Tính năng</a>
+    <a href="#hoi-dap">Hỏi đáp</a>
+  </nav>
 </header>
 
-<section id="story">
-  <div class="stick">
-    <div class="rail" id="rail"></div>
-    <div class="chaps" id="chaps">
-      <div class="chap">
-        <div class="num">MUBAR 2.0 · CHO WINDOWS 11</div>
-        <h1>Taskbar<br><em>biết hát.</em></h1>
-        <p>Lời nhạc, tin nhắn, điều khiển và tìm bài — nằm gọn trong một viên nhỏ cạnh đồng hồ. Cuộn xuống để xem.</p>
-        <div class="btns">
-          <a class="btn solid dl" href="#get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v11m0 0l-5-5m5 5l5-5M5 20h14"/></svg>Tải miễn phí</a>
-          <a class="btn soft" href="#real">Xem quay thật</a>
-        </div>
-        <div class="meta">Bộ cài 2,6 MB · Windows 11 64-bit · gỡ được trong Settings › Apps</div>
-      </div>
-      <div class="chap"><div class="num">01 — LỜI NHẠC</div><h2>Hát theo<br>từng chữ.</h2><p>Bài nào đang phát, lời chạy ngay trên taskbar. Màu thanh nhạc lấy từ ảnh bìa.</p></div>
-      <div class="chap"><div class="num">02 — TIN NHẮN</div><h2>Tin nhắn<br>nở thành đảo.</h2><p>Ảnh, tên, nội dung trong một viên. Chưa đọc thì thu lại thành bong bóng — mỗi người một bong bóng, kèm số tin.</p></div>
-      <div class="chap"><div class="num">03 — CHẾ ĐỘ</div><h2>Im lặng.<br>Tập trung.</h2><p>Mỗi chế độ một viên tròn cố định. Pomodoro đếm ngược ngay trên taskbar.</p></div>
-      <div class="chap"><div class="num">04 — ĐIỀU KHIỂN</div><h2>Bấm ảnh bìa.<br>Có ngay bảng nhạc.</h2><p>Phát, dừng, chuyển bài, tua — không phải mở app nhạc.</p></div>
-      <div class="chap"><div class="num">05 — TÌM BÀI</div><h2>Gõ tên.<br>Phát luôn.</h2><p>Tìm trong Mochy, hoặc phát ở YouTube Music chạy ngầm. Thẻ nhạc tự chuyển theo.</p></div>
-      <div class="chap"><div class="num">06 — MENU</div><h2>Mọi thứ còn lại,<br>một cú bấm.</h2><p>Âm lượng, độ sáng, loa phát ra, bộ nhớ tạm có cả ảnh, báo thức, hẹn giờ.</p></div>
+<main>
+<section id="dau" class="hero" data-song="0">
+  <canvas data-scene="sea"></canvas>
+  <canvas data-scene="town" id="night"></canvas>
+  <div class="say">
+    <h1>Taskbar của bạn vừa biết hát</h1>
+    <p>MuBar đặt cả một app nhạc lên taskbar Windows 11. Lời chạy theo từng chữ, bài này hòa vào bài kia, tin nhắn tới thì trả lời luôn tại chỗ.</p>
+    <div class="go">
+      <a class="btn main dl" href="https://github.com/codekhoqua/mubar/releases/latest/download/MuBarSetup.exe">Tải miễn phí</a>
+      <a class="btn" href="#phim">Xem phim 40 giây</a>
     </div>
-
-    <div class="wrap" id="wrap">
-      <div class="scr" id="scr"><div class="cam" id="cam">
-        <div class="wall"></div>
-
-        <div class="panel" id="search">
-          <div class="q"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span id="qtext"></span><span class="caret"></span></div>
-          <div class="res" id="res">
-            <div><span class="c" style="background:linear-gradient(135deg,#ffc36b,#ff5e7e)"></span><span><span class="t1">Tháng Năm Không Quên</span><span class="t2">Bản demo · 3:42</span></span><span class="yt"></span></div>
-            <div><span class="c" style="background:linear-gradient(135deg,#7cc6ff,#3b5bdb)"></span><span><span class="t1">Tháng Năm Rực Rỡ</span><span class="t2">Bản demo · 4:05</span></span><span class="yt"></span></div>
-            <div><span class="c" style="background:linear-gradient(135deg,#a3e635,#0d9488)"></span><span><span class="t1">Tháng Năm Bên Hiên</span><span class="t2">Bản demo · 3:18</span></span><span class="yt"></span></div>
-            <div><span class="c" style="background:linear-gradient(135deg,#c4b5fd,#7c3aed)"></span><span><span class="t1">Tháng Năm Xa Nhà</span><span class="t2">Bản demo · 2:57</span></span><span class="yt"></span></div>
-          </div>
-        </div>
-
-        <div class="panel" id="player">
-          <svg class="pmag" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-          <div class="pl"><div class="big"></div><div><span class="t1">Tháng Năm Không Quên</span><span class="t2">Bản demo</span>
-            <div class="ctl"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg><span class="pp"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></span><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></div></div></div>
-          <div class="seek"><i id="seek"></i></div><div class="times"><span>1:15</span><span>3:42</span></div>
-        </div>
-
-        <div class="panel" id="menu">
-          <div class="mh"><img src="img/logo.png" alt=""><div><span class="t1">MuBar</span><span class="t2">Tháng Năm Không Quên · Bản demo</span></div></div>
-          <div class="tiles"><div class="b">Lyrics<small>Đang bật</small></div><div class="b">Thông báo<small>Đang bật</small></div><div>Im lặng<small>Đang tắt</small></div><div>Tập trung<small>Đang tắt</small></div></div>
-          <div class="sl"><span>Âm lượng</span><span class="tr"><i id="vol" style="width:40%"></i></span></div>
-          <div class="sl"><span>Độ sáng</span><span class="tr"><i style="width:80%"></i></span></div>
-          <div class="dev"><div><span class="d"></span><span>Loa<small>Realtek Audio</small></span></div><div class="on"><span class="d"></span><span>Tai nghe<small>Galaxy Buds</small></span></div></div>
-          <div class="chips"><span>Tiện ích</span><span class="b">Cài đặt</span><span>Tải lại</span><span>Thoát</span></div>
-        </div>
-
-        <div class="tb">
-          <div class="apps"><b></b><b></b><b></b><b></b><b></b></div>
-          <div class="row" id="row">
-            <div class="card" id="card">
-              <span class="cv"></span>
-              <div class="txt">
-                <div class="song"><span class="t1">Tháng Năm Không Quên</span><span class="t2">Bản demo</span></div>
-                <div class="lyr" id="lyr"></div>
-              </div>
-              <span class="bars"><i></i><i></i><i></i><i></i></span>
-              <span class="pg"><i id="pg"></i></span>
-            </div>
-            <div class="pill" id="island"><span class="av"></span><span><div class="who">Minh Anh<small>Tin nhắn</small></div><div class="msg">Tối nay đi cà phê không? ☕</div></span></div>
-            <div class="round" id="bub"><span class="av"></span><span class="badge" id="badge">1</span></div>
-            <div class="round" id="quiet"><span class="quiet"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 10.6-3.8M18 8c0 7 3 9 3 9H9M13.7 21a2 2 0 0 1-3.4 0M3 3l18 18"/></svg></span></div>
-            <div class="pill" id="focus"><span class="flag"><svg viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></svg></span><span><div class="ft">Tập trung · phiên 1<b id="ftime">25:00</b></div><div class="fbar"><i id="fbar"></i></div></span></div>
-          </div>
-          <div class="tray"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><span>ENG</span>
-            <svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/></svg>
-            <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6"/></svg>
-            <span class="clk">22:46<br>21/12/2026</span></div>
-        </div>
-
-        <span class="ring" id="ring"></span>
-        <svg class="ptr" id="ptr" viewBox="0 0 24 24"><path d="M4 2l15 11.5-6.6 1 3.9 7.3-2.6 1.4-3.9-7.4L5 20z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg>
-      </div></div>
-    </div>
+    <small>Cho Windows 11. Bộ cài 4 MB, không cần tài khoản.</small>
   </div>
+  <div class="live" id="live"><video id="card" src="media/card.mp4" poster="img/card.webp" width="1128" height="492" muted playsinline loop preload="auto" aria-label="Thẻ nhạc của MuBar: bài Hoàng hôn trên biển hòa vào bài Thành phố ngủ muộn, ảnh bìa chảy vào nhau"></video></div>
 </section>
 
-<section class="blk" id="real">
-  <div class="real">
+<section id="app" class="band app" data-song="1">
+  <canvas data-scene="roofs"></canvas>
+  <div class="in two">
     <div>
-      <div class="kick">QUAY THẬT</div>
-      <h2>Không dựng.<br>Quay thẳng từ máy.</h2>
-      <p class="lead">Mọi cảnh trong video là MuBar chạy thật trên Windows 11 — chỉ có con trỏ là vẽ thêm.</p>
-      <div class="ticks"><div>Lời nhạc chạy theo bài đang phát trên Mochy</div><div>Tin nhắn, Im lặng và Tập trung trên taskbar</div><div>Tìm bài rồi chuyển sang YouTube Music và quay lại</div><div>Menu và hộp tai nghe Galaxy Buds</div></div>
+      <h2>Bấm một cái, taskbar mở ra cả app nhạc</h2>
+      <p class="lead">Nhạc lấy từ YouTube Music, khỏi đăng nhập, khỏi mở trình duyệt.</p>
+      <div class="picks" id="picks">
+        <button type="button" aria-pressed="true" data-clip="home"><b>Trang chủ theo gu của bạn</b><span>Nghe gần đây, nghe nhiều nhất, gợi ý riêng. Tìm bài hát, album, nghệ sĩ, playlist ngay tại đó.</span></button>
+        <button type="button" aria-pressed="false" data-clip="queue"><b>Gợi ý không hợp thì chọn lại</b><span>Bài cũ tan thành bụi, MuBar đưa bài khác. Gu nghe của bạn chỉ được tính trên máy bạn.</span></button>
+        <button type="button" aria-pressed="false" data-clip="lyrics"><b>Hết bài này hòa vào bài kia</b><span>MuBar canh nhịp và độ to của hai bài rồi trộn lại. Ảnh bìa, màu nền, lời nhạc cũng chảy sang theo.</span></button>
+      </div>
     </div>
-    <div class="phone"><video src="media/mubar.mp4" poster="img/poster.jpg" muted loop playsinline controls preload="none" id="vid"></video></div>
+    <div class="window" id="window">
+      <video data-name="home" class="on" src="media/app-home.mp4" poster="img/app-home.webp" muted playsinline preload="none" aria-label="Trang chủ và ô tìm kiếm của app nhạc MuBar"></video>
+      <video data-name="queue" src="media/app-queue.mp4" poster="img/app-queue.webp" muted playsinline preload="none" aria-label="Danh sách phát: các bài gợi ý tan thành bụi rồi đổi sang bài khác"></video>
+      <video data-name="lyrics" src="media/app-lyrics.mp4" poster="img/app-lyrics.webp" muted playsinline preload="none" aria-label="Màn hình lời nhạc lúc hai bài hòa vào nhau"></video>
+    </div>
   </div>
 </section>
 
-<section class="blk" id="spec">
-  <div class="kick">TÍNH NĂNG</div>
-  <h2>Nhỏ. Nhưng đủ cả.</h2>
-  <div class="spec">
-    <div><b>01</b><h3>Lời nhạc</h3><p>Chạy theo từng câu của bài đang phát, chỉnh lệch lời được. Dùng với Mochy, YouTube Music và các trình phát khác.</p></div>
-    <div><b>02</b><h3>Đảo thông báo</h3><p>Tin nhắn nở ra với ảnh và tên người gửi, trả lời nhanh tại chỗ. Chưa đọc thì gộp thành một bong bóng mỗi người, có số đỏ.</p></div>
-    <div><b>03</b><h3>Im lặng & Tập trung</h3><p>Chặn thông báo, hoặc chạy phiên Pomodoro đếm ngược ngay trên taskbar.</p></div>
-    <div><b>04</b><h3>Bảng nhạc & tìm bài</h3><p>Bấm ảnh bìa để điều khiển. Tìm bài, phát ở Mochy hoặc YouTube Music chạy ngầm.</p></div>
-    <div><b>05</b><h3>Tai nghe</h3><p>Mở hộp Galaxy Buds là hiện pin từng bên, một chạm để kết nối.</p></div>
-    <div><b>06</b><h3>Menu khay hệ thống</h3><p>Âm lượng, độ sáng, loa phát ra, bộ nhớ tạm có ảnh, báo thức, hẹn giờ, tắt nhạc sau. Nhớ cột nào bạn để mở.</p></div>
+<section id="tin-nhan" class="band chat" data-song="2">
+  <canvas data-scene="waves"></canvas>
+  <div class="in">
+    <h2>Tin nhắn tới, trả lời luôn trên taskbar</h2>
+    <p class="lead">Khỏi mở app, khỏi bỏ dở việc đang làm. Gõ thử một câu rồi bấm gửi đi.</p>
+    <div class="stage" id="stage" aria-live="polite">
+      <form class="isle" id="isle" autocomplete="off"></form>
+    </div>
+    <div class="chips" id="chips"></div>
+    <ul class="facts">
+      <li><b>Zalo và nhiều app khác</b>Trả lời được Zalo, và mọi app có ô trả lời trong thông báo Windows.</li>
+      <li><b>Chưa đọc thì chờ bạn</b>Mỗi người một bong bóng nhỏ kèm số tin, nằm cạnh thanh nhạc.</li>
+      <li><b>Cần yên thì yên</b>Bật Im lặng để chặn hết, hoặc Tập trung để đếm ngược ngay trên thanh.</li>
+    </ul>
   </div>
 </section>
 
-<section class="get" id="get">
-  <h2>Tải MuBar.</h2>
-  <p>Miễn phí. Bộ cài 2,6 MB — cài trong vài giây.</p>
-  <div class="btns"><a class="btn solid dl" href="#get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v11m0 0l-5-5m5 5l5-5M5 20h14"/></svg>Tải cho Windows 11</a></div>
-  <p class="note">Phiên bản 2.0.0 · Mở MuBarSetup.exe, bấm Cài đặt. Có lối tắt trong Start, gỡ được trong Settings › Apps.<br>Lần đầu Windows có thể báo "Windows protected your PC": bấm More info → Run anyway.<br><a href="https://github.com/codekhoqua/mubar/releases/latest/download/MuBar-2.0.0-win-x64.zip" style="text-decoration:underline">Bản chạy thẳng không cần cài (ZIP)</a></p>
-  <div class="trust">
-    <span><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Chạy trên máy bạn</span>
-    <span><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg>Không tài khoản, không theo dõi</span>
-    <span><svg viewBox="0 0 24 24"><path d="M13 2.5L4.5 13.5H12l-1 8 8.5-11H12z"/></svg>Gần như không tốn CPU</span>
+<section class="band pc" data-song="3">
+  <canvas data-scene="clouds"></canvas>
+  <div class="in three">
+    <div>
+      <h2>Tai nghe, âm&nbsp;lượng, đều&nbsp;ở ngay góc&nbsp;máy</h2>
+      <p class="lead">Nối tai nghe là thấy pin. Muốn nhỏ tiếng game mà giữ tiếng nhạc thì kéo đúng app đó.</p>
+      <p class="note">Pin từng bên hiện khi tai nghe cho đọc, như Galaxy Buds. Tai nghe khác thì hiện pin chung.</p>
+    </div>
+    <img class="sheet" src="img/buds.webp" width="840" height="876" loading="lazy" alt="Thẻ tai nghe: tai trái 92%, tai phải 95%, hộp sạc 80%">
+    <img class="sheet" src="img/mixer.webp" width="1020" height="1044" loading="lazy" alt="Bảng âm lượng: chỉnh riêng từng app">
   </div>
 </section>
 
-<footer><span>© 2026 MuBar</span><span>Làm cho Windows 11</span></footer>
+<section id="tinh-nang" class="band all" data-song="3">
+  <div class="in">
+    <h2>Tất cả những gì MuBar làm được</h2>
+    <div class="lists">
+      <div><h3>Trên taskbar</h3><ul>
+        <li>Lời nhạc chạy theo từng chữ</li><li>Màu thanh lấy từ ảnh bìa</li><li>Kéo để tua bài</li><li>Chỉnh lời sớm hay trễ</li><li>Kéo thanh sang chỗ khác</li><li>Hết nhạc thì thu về kính lúp, bấm để tìm bài</li></ul></div>
+      <div><h3>App nhạc</h3><ul>
+        <li>Tìm bài hát, album, nghệ sĩ</li><li>Playlist riêng, bài đã thích</li><li>Hàng đợi, trộn bài, lặp lại</li><li>Tự hòa bài sau vào bài này</li><li>Lời nhạc cả màn hình</li><li>Nền sáng, nền tối</li></ul></div>
+      <div><h3>Thông báo</h3><ul>
+        <li>Trả lời tin nhắn tại chỗ</li><li>Thay popup của Windows</li><li>Im lặng, Tập trung</li><li>Báo thức, hẹn giờ</li><li>Pin yếu, tải xong, trời mưa</li><li>Cuộc họp sắp tới</li></ul></div>
+      <div><h3>Máy tính</h3><ul>
+        <li>Âm lượng từng app</li><li>Đổi loa, ghép tai nghe</li><li>Độ sáng màn hình</li><li>Bộ nhớ tạm, có cả ảnh</li><li>Tắt mic bằng Ctrl + Alt + M</li><li>Hẹn giờ tắt nhạc</li></ul></div>
+    </div>
+  </div>
+</section>
 
-<script>
-const DL = 'https://github.com/codekhoqua/mubar/releases/latest/download/MuBarSetup.exe';
-document.querySelectorAll('.dl').forEach(a => a.href = DL);
-const $ = id => document.getElementById(id);
-const N = 7; // the opening, then six chapters
-const chaps = [...$('chaps').children];
-$('rail').innerHTML = '<i></i>'.repeat(N);
-const dots = [...$('rail').children];
+<section id="phim" class="band film" data-song="4">
+  <canvas data-scene="flower"></canvas>
+  <div class="in two">
+    <div>
+      <h2>Xem hết trong 40 giây</h2>
+      <p class="lead">Từ lúc mở máy tới lúc hai bài hòa vào nhau. Nhớ bật tiếng.</p>
+      <p class="note">Tên bài, ca sĩ và ảnh bìa trên trang này do MuBar tự vẽ để minh họa.</p>
+    </div>
+    <div class="phone"><video id="film" src="media/mubar.mp4" poster="img/poster.webp" width="720" height="1280" playsinline preload="none"></video><button type="button" id="play" aria-label="Phát phim giới thiệu"><svg viewBox="0 0 24 24"><path d="M8 5.200v13.600a1 1 0 0 0 1.500.87l11-6.800a1 1 0 0 0 0-1.740l-11-6.800A1 1 0 0 0 8 5.200z"/></svg></button></div>
+  </div>
+</section>
 
-// fit the 960×600 screen to its column and to the window's height
-// on a phone the screen is a tall slice of the desktop, around the taskbar's right half
-let VW = 960, MOBILE = false;
-function fit() {
-  MOBILE = innerWidth <= 900;
-  VW = MOBILE ? 520 : 960;
-  const pad = Math.max(28, innerWidth * .05);
-  const avail = MOBILE ? innerWidth - 40 : Math.min(1500, innerWidth) - 2 * pad - 430 - 56;
-  const k = Math.max(.2, Math.min(avail / VW, (innerHeight - (MOBILE ? 440 : 170)) / 600, 1.15));
-  $('scr').style.width = VW + 'px';
-  $('scr').style.transform = `scale(${k})`;
-  $('wrap').style.width = VW * k + 'px';
-  $('wrap').style.height = 600 * k + 'px';
-}
-fit();
+<section id="tai" class="band get" data-song="5">
+  <canvas data-scene="hills"></canvas>
+  <div class="in">
+    <h2>Tải MuBar về máy</h2>
+    <p class="lead">Miễn phí, cho Windows 11 64-bit. Phiên bản 2.1.0.</p>
+    <div class="go"><a class="btn main dl big" href="https://github.com/codekhoqua/mubar/releases/latest/download/MuBarSetup.exe">Tải MuBarSetup.exe (4 MB)</a></div>
+    <ol class="steps">
+      <li><b>Mở file vừa tải</b>Windows có thể hiện bảng xanh “Windows protected your PC”. Bấm <i>More info</i>, rồi <i>Run anyway</i>.</li>
+      <li><b>Bấm Cài đặt</b>Cài cho riêng tài khoản của bạn, không cần quyền quản trị.</li>
+      <li><b>Nhìn xuống cạnh đồng hồ</b>Thấy kính lúp là xong. Bấm vào, gõ tên bài, nghe thôi.</li>
+    </ol>
+  </div>
+</section>
 
-// two made-up lines, lit word by word
-const LINES = ['Mình đi qua tháng năm không quên', 'Đèn khuya vẫn sáng bên hiên nhà'].map(l => l.split(' '));
-let lineShown = -1;
-function lyric(t) {
-  const li = t < .5 ? 0 : 1, f = (t - li * .5) / .5;
-  if (li !== lineShown) { $('lyr').innerHTML = LINES[li].map(w => `<span>${w}</span>`).join(' '); lineShown = li; }
-  const lit = Math.floor(f * (LINES[li].length + 1));
-  [...$('lyr').children].forEach((s, i) => s.classList.toggle('lit', i < lit));
-}
+<section id="hoi-dap" class="band ask" data-song="5">
+  <div class="in two">
+    <h2>Hỏi nhanh đáp gọn</h2>
+    <div>
+      <details open><summary>Sao Windows lại cảnh báo khi mở file cài?</summary><p>Vì MuBar chưa có chứng chỉ ký số trả phí, nên Windows chưa quen mặt. Muốn chắc file không bị ai đổi, so mã SHA-256 của file bạn tải với mã này:</p><code>d3e78c51d9b1920cd0add109a8aa9a952f3c6d625f36284b3659f62a6091e6a6</code></details>
+      <details><summary>MuBar có gửi tin nhắn của tôi đi đâu không?</summary><p>Không. Thông báo chỉ được đọc trên máy bạn để hiện lên thanh, nội dung không được lưu lại. MuBar lên mạng để lấy nhạc và ảnh bìa (YouTube Music), lời bài hát (LRCLIB) và thời tiết (Open-Meteo).</p></details>
+      <details><summary>Tôi nghe bằng app khác thì có dùng được không?</summary><p>Được. Bài đang phát ở Spotify, trình duyệt hay Mochy vẫn hiện lên thanh, kèm lời nếu tìm thấy, và bấm dừng, chuyển bài được như thường.</p></details>
+      <details><summary>Bài nào cũng có lời chứ?</summary><p>Không phải bài nào cũng có. Lời lấy từ LRCLIB, một kho lời do cộng đồng đóng góp. Bài chưa có lời thì thanh hiện tên bài và ca sĩ.</p></details>
+      <details><summary>Không thích nữa thì gỡ sao?</summary><p>Vào Settings, Apps, tìm MuBar rồi bấm Uninstall như mọi app khác. Bạn được hỏi có xóa luôn cài đặt và lịch sử nghe hay không.</p></details>
+      <details><summary>Có bản không cần cài không?</summary><p>Có: <a href="https://github.com/codekhoqua/mubar/releases/download/v2.1.0/MuBar-2.1.0-win-x64.zip">tải file ZIP</a>, giải nén rồi mở MuBar.exe.</p></details>
+    </div>
+  </div>
+  <footer><span>MuBar, làm cho Windows 11</span><a href="https://github.com/codekhoqua/mubar/releases">Các phiên bản</a></footer>
+</section>
+</main>
 
-const on = (id, b) => $(id).classList.toggle('on', !!b);
+<div class="bar" id="bar">
+  <a class="start" href="#dau" aria-label="Về đầu trang"><svg viewBox="0 0 24 24"><path d="M3 3h8.400v8.400H3zM12.600 3H21v8.400h-8.400zM3 12.600h8.400V21H3zM12.600 12.600H21V21h-8.400z"/></svg></a>
+  <a class="get-it dl" href="https://github.com/codekhoqua/mubar/releases/latest/download/MuBarSetup.exe"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.500-4.500M12 15l4.500-4.500M5 20h14"/></svg><span>Tải về</span></a>
+  <span class="hint" id="hint">Thanh này là MuBar. Cuộn trang để đổi bài, bấm vào để mở thẻ nhạc.</span>
+  <div class="spot">
+    <div class="mini" id="mini" inert>
+      <div class="ground" id="miniG"></div>
+      <div class="who"><b id="mName"></b><span id="mBy"></span>
+        <div class="keys">
+          <button type="button" id="prev" aria-label="Phần trước"><svg viewBox="0 0 24 24"><path d="M12 6.500v11L4 12zM20.500 6.500v11l-8-5.500z"/></svg></button>
+          <button type="button" id="hold" aria-label="Dừng"><svg viewBox="0 0 24 24"><path id="holdP" d="M7 5h3.600v14H7zM13.400 5H17v14h-3.600z"/></svg></button>
+          <button type="button" id="next" aria-label="Phần sau"><svg viewBox="0 0 24 24"><path d="M12 6.500v11l8-5.500zM3.500 6.500v11l8-5.500z"/></svg></button>
+        </div>
+      </div>
+      <i class="run"><i id="mRun"></i></i>
+    </div>
+    <button type="button" class="pill" id="pill" aria-label="Mở thẻ nhạc" aria-expanded="false">
+      <span class="grounds" id="grounds"></span>
+      <span class="words" id="words"></span>
+      <span class="eq"><i></i><i></i><i></i><i></i></span>
+      <span class="run"><i id="run"></i></span>
+    </button>
+  </div>
+  <div class="tray"><svg viewBox="0 0 24 24"><path d="M6 14.500l6-6 6 6"/></svg><svg viewBox="0 0 24 24"><path d="M2.500 9.500a14 14 0 0 1 19 0M6 13a9 9 0 0 1 12 0M9.300 16.300a4.200 4.200 0 0 1 5.400 0M12 19.500h.010"/></svg><svg viewBox="0 0 24 24"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4zM16 9a4.200 4.200 0 0 1 0 6"/></svg><span id="clock"></span></div>
+</div>
 
-// the pointer: where it rests, and a ring when it taps
-const SPOT = { cover: [490, 574], bub: [746, 574], mag: [742, 426], hit: [736, 221], tray: [788, 572], vol: [860, 306] };
-let ptrAt = null, tapped = '';
-function pointer(where, tap) {
-  const p = SPOT[where];
-  $('ptr').style.opacity = p ? 1 : 0;
-  if (p && where !== ptrAt) $('ptr').style.transform = `translate(${p[0]}px, ${p[1]}px)`;
-  ptrAt = where;
-  const key = tap ? where : '';
-  if (key && key !== tapped) {
-    const r = $('ring');
-    r.style.left = p[0] + 'px'; r.style.top = p[1] + 'px';
-    r.classList.remove('go'); void r.offsetWidth; setTimeout(() => r.classList.add('go'), 650);
-  }
-  tapped = key;
-}
-
-let badgeN = 0;
-function render() {
-  const r = $('story').getBoundingClientRect();
-  const span = $('story').offsetHeight - innerHeight;
-  const p = Math.min(Math.max(-r.top / span, 0), .9999);
-  const x = p * N, ch = Math.floor(x), t = x - ch;
-  chaps.forEach((c, i) => { c.classList.toggle('on', i === ch); c.classList.toggle('past', i < ch); });
-  dots.forEach((d, i) => d.classList.toggle('on', i === ch));
-
-  // the card: the song, then its lyrics
-  $('card').classList.toggle('lyrics', ch >= 1 && ch <= 3);
-  if (ch === 1) lyric(t); else if (ch > 1) lyric(.99);
-  $('pg').style.width = (20 + p * 60) + '%';
-
-  // a message: the island, then a bubble that counts
-  on('island', ch === 2 && t > .1 && t < .5);
-  on('bub', (ch === 2 && t >= .5) || ch === 3);
-  const n = ch === 2 ? (t < .64 ? 1 : t < .8 ? 2 : 3) : ch === 3 ? 3 : 0;
-  on('badge', n > 1);
-  if (n !== badgeN) {
-    $('badge').textContent = n;
-    if (n > 1) { $('badge').classList.remove('pop'); void $('badge').offsetWidth; $('badge').classList.add('pop'); }
-    badgeN = n;
-  }
-
-  // quiet, then focus counting down
-  on('quiet', ch === 3 && t > .12);
-  on('focus', ch === 3 && t > .4);
-  const left = 1500 - Math.max(0, (t - .4) / .6) * 90;
-  $('ftime').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
-  $('fbar').style.width = (left / 1500 * 100) + '%';
-
-  // the player, the search, the menu
-  on('player', (ch === 4 && t > .25) || ch === 5);
-  $('seek').style.width = (30 + (ch >= 4 ? t * 12 : 0)) + '%';
-  on('search', ch === 5 && t > .15);
-  const q = 'tháng năm';
-  $('qtext').textContent = ch === 5 ? q.slice(0, Math.floor(Math.min(1, Math.max(0, (t - .25) / .3)) * q.length)) : '';
-  on('res', ch === 5 && t > .58);
-  $('res').classList.toggle('hot', ch === 5 && t > .8);
-  on('menu', ch === 6 && t > .2);
-  $('vol').style.width = ch === 6 && t > .6 ? '72%' : '40%';
-
-  // the camera: the whole desktop, close on the taskbar, then on what opens
-  const SHOT = MOBILE
-    ? [[700, 300, 1], [620, 560, 1.5], [640, 560, 1.25], [640, 560, 1.25], [620, 440, 1.1], [620, 330, 1.05], [780, 330, 1]]
-    : [[480, 300, 1], [600, 560, 2.4], [640, 560, 2.2], [640, 560, 2.2], [620, 470, 1.6], [620, 350, 1.45], [760, 335, 1.35]];
-  const [fx, fy, z] = SHOT[ch];
-  const tx = Math.min(0, Math.max(VW - 960 * z, VW / 2 - fx * z)), ty = Math.min(0, Math.max(600 - 600 * z, 300 - fy * z));
-  $('cam').style.transform = `translate(${tx}px, ${ty}px) scale(${z})`;
-
-  if (ch === 2 && t > .84) pointer('bub', false);
-  else if (ch === 4) pointer('cover', t > .1);
-  else if (ch === 5) pointer(t < .72 ? 'mag' : 'hit', t < .72 ? t > .08 : t > .8);
-  else if (ch === 6) pointer(t < .55 ? 'tray' : 'vol', t > .08);
-  else pointer(null);
-}
-addEventListener('scroll', render, { passive: true });
-addEventListener('resize', () => { fit(); render(); });
-render();
-
-// the real video plays once it's in view
-new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? $('vid').play().catch(() => {}) : $('vid').pause()), { threshold: .4 }).observe($('vid'));
-</script>
+<script src="scenes.js"></script>
+<script src="site.js"></script>
 </body>
 </html>
